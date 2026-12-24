@@ -117,6 +117,12 @@ func toggle_music() -> void:
 	else:
 		music_player.stop()
 
+func set_paused(paused: bool) -> void:
+	if music_player:
+		music_player.stream_paused = paused
+	for player in sfx_players:
+		player.stream_paused = paused
+
 func toggle_sfx() -> void:
 	sfx_enabled = not sfx_enabled
 

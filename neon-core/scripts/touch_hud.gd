@@ -7,6 +7,7 @@ var dash_just_pressed := false
 var power_just_pressed := false
 var pickup_just_pressed := false
 var pause_just_pressed := false
+var restart_just_pressed := false
 var audio_just_pressed := false
 var selected_slot := 0
 var hp := 100.0
@@ -27,6 +28,7 @@ var touch_roles: Dictionary = {}
 var mouse_role := ""
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
@@ -88,6 +90,8 @@ func _handle_drag(index: int, pos: Vector2) -> void:
 		_handle_role_drag(str(touch_roles[index]), pos)
 
 func _classify(pos: Vector2) -> String:
+	if game_over or victory:
+		return "restart"
 	var w := size.x
 	var h := size.y
 	if pos.distance_to(Vector2(116, h - 126)) < 100.0:
@@ -126,6 +130,8 @@ func _handle_role_start(role: String, pos: Vector2) -> void:
 			pickup_just_pressed = true
 		"pause":
 			pause_just_pressed = true
+		"restart":
+			restart_just_pressed = true
 		"audio":
 			audio_just_pressed = true
 
@@ -150,12 +156,14 @@ func consume_frame_inputs() -> Dictionary:
 		"power": power_just_pressed,
 		"pickup": pickup_just_pressed,
 		"pause": pause_just_pressed,
+		"restart": restart_just_pressed,
 		"audio": audio_just_pressed
 	}
 	dash_just_pressed = false
 	power_just_pressed = false
 	pickup_just_pressed = false
 	pause_just_pressed = false
+	restart_just_pressed = false
 	audio_just_pressed = false
 	return result
 
@@ -228,7 +236,7 @@ func _draw() -> void:
 		var title := "PAUSED" if paused else ("CORE COLLAPSED" if game_over else "SECTOR CONQUERED")
 		var title_color := cyan if paused else (Color("#ff6684") if game_over else Color("#c58cff"))
 		draw_string(font, Vector2(w * 0.5 - 150, h * 0.46), title, HORIZONTAL_ALIGNMENT_CENTER, 300, 30, title_color)
-		draw_string(font, Vector2(w * 0.5 - 160, h * 0.53), "TAP PAUSE TO RESUME  •  RESTART FROM MENU", HORIZONTAL_ALIGNMENT_CENTER, 320, 12, white)
+		draw_string(font, Vector2(w * 0.5 - 160, h * 0.53), "TAP PAUSE TO RESUME" if paused else "TAP ANYWHERE TO START AGAIN", HORIZONTAL_ALIGNMENT_CENTER, 320, 12, white)
 
 func _draw_button(center: Vector2, radius: float, caption: String, color: Color, active: bool) -> void:
 	draw_circle(center, radius, Color(color.r * 0.13, color.g * 0.16, color.b * 0.2, 0.42 if not active else 0.72))

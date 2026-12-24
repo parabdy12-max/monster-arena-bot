@@ -48,6 +48,7 @@ var save_config := ConfigFile.new()
 const SAVE_PATH := "user://neon_core_progress.cfg"
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	randomize()
 	_load_progress()
 	_setup_environment()
@@ -113,7 +114,10 @@ func _process(delta: float) -> void:
 	audio_toggle_cooldown = maxf(0.0, audio_toggle_cooldown - delta)
 	if Input.is_action_just_pressed("pause") or Input.is_key_pressed(KEY_ESCAPE):
 		_toggle_pause()
-	var input_data := hud.consume_frame_inputs()
+	var input_data: Dictionary = hud.consume_frame_inputs()
+	if bool(input_data.get("restart", false)):
+		_restart_run()
+		return
 	selected_power = hud.selected_slot
 	if bool(input_data.get("pause", false)):
 		_toggle_pause()
@@ -384,20 +388,30 @@ func _wave_cleared() -> void:
 func _finish_victory() -> void:
 	victory = true
 	paused = false
+	get_tree().paused = true
 	status_message = "THE CORE IS STABLE"
 	_save_progress()
 
 func _on_player_died() -> void:
 	game_over = true
+	get_tree().paused = true
 	status_message = "CORE COLLAPSED"
 	_save_progress()
+
+func _restart_run() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 func _toggle_pause() -> void:
 	if game_over or victory:
 		return
 	paused = not paused
+	get_tree().paused = paused
 	status_message = "PAUSED" if paused else "SYSTEM ONLINE"
-	audio.play_tone(180.0 if paused else 410.0, 0.15, 0.12, -40.0 if paused else 250.0)
+	if audio:
+		audio.set_paused(paused)
+		if not paused:
+			audio.play_tone(410.0, 0.15, 0.12, 250.0)
 
 func _spawn_energy_burst(pos: Vector3, color: Color, size: float) -> void:
 	var burst := MeshInstance3D.new()
