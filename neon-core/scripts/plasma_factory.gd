@@ -31,10 +31,10 @@ static func floor_material(base: Color, accent: Color) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = FLOOR_SHADER
 	mat.set_shader_parameter("base_color", base)
-	mat.set_shader_parameter("grid_color", accent.darkened(0.55))
-	mat.set_shader_parameter("accent_color", accent)
-	mat.set_shader_parameter("grid_scale", 0.76)
-	mat.set_shader_parameter("energy", 0.70)
+	mat.set_shader_parameter("grid_color", accent.darkened(0.18))
+	mat.set_shader_parameter("accent_color", accent.lightened(0.12))
+	mat.set_shader_parameter("grid_scale", 0.9)
+	mat.set_shader_parameter("energy", 1.35)
 	return mat
 
 static func standard_metal(color: Color, metallic: float = 0.82, roughness: float = 0.28) -> StandardMaterial3D:

@@ -71,22 +71,59 @@ func _build_room(room: Node3D, index: int) -> void:
 	room_ambience.append(ambience)
 
 func _add_floor_circuits(parent: Node3D, accent: Color, index: int) -> void:
-	for i in range(4):
-		var radius := 5.2 + float(i) * 3.45
+	# Thick raised neon conduits: the floor stays dark while the actual circuit geometry carries the light.
+	for i in range(5):
+		var radius := 4.8 + float(i) * 2.85
 		var ring := MeshInstance3D.new()
 		ring.name = "Flux_Circuit_%d" % i
-		ring.mesh = PlasmaFactory.torus_mesh(radius, 0.075 if i < 3 else 0.11, 112, 10)
-		ring.material_override = PlasmaFactory.circuit(accent.lightened(0.35), accent.darkened(0.42), 4.8 + float(i) * 0.65, 0.65 + float(i) * 0.12)
-		ring.position = Vector3(0, 0.025 + float(i) * 0.006, 0)
+		var thickness := 0.16 if i == 0 or i == 4 else 0.125
+		ring.mesh = PlasmaFactory.torus_mesh(radius, thickness, 144, 14)
+		ring.material_override = PlasmaFactory.circuit(accent.lightened(0.42), accent.darkened(0.28), 6.2 + float(i) * 0.72, 0.56 + float(i) * 0.15)
+		ring.position = Vector3(0, 0.09 + float(i) * 0.014, 0)
 		parent.add_child(ring)
-	for i in range(20):
-		var angle := TAU * float(i) / 20.0
+
+	# Radial energy bridges connect the orbit bands without turning the whole floor into a light source.
+	for i in range(16):
+		var angle := TAU * float(i) / 16.0
+		var rail := MeshInstance3D.new()
+		rail.name = "Radial_Flux_Bridge_%02d" % i
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(6.5, 0.075, 0.13)
+		rail.mesh = rail_mesh
+		rail.material_override = PlasmaFactory.circuit(Color("#eaffff"), accent, 5.7 + float(i % 4) * 0.35, 0.7 + float(i % 3) * 0.12)
+		rail.position = Vector3(cos(angle) * 9.85, 0.15, sin(angle) * 9.85)
+		rail.rotation.y = -angle
+		parent.add_child(rail)
+
+	for i in range(24):
+		var angle := TAU * float(i) / 24.0
 		var node := MeshInstance3D.new()
-		var gem := PlasmaFactory.sphere_mesh(0.16, 0.3, 10, 8)
-		node.mesh = gem
-		node.material_override = PlasmaFactory.emissive(accent.lightened(0.28), 2.2)
-		node.position = Vector3(cos(angle) * 14.2, 0.13, sin(angle) * 14.2)
+		node.name = "Orbit_Node_%02d" % i
+		node.mesh = PlasmaFactory.sphere_mesh(0.19, 0.36, 16, 12)
+		node.material_override = PlasmaFactory.emissive(accent.lightened(0.38), 3.25)
+		node.position = Vector3(cos(angle) * 14.55, 0.2, sin(angle) * 14.55)
 		parent.add_child(node)
+
+	# Metallic service plates add readable depth between the outer conduit and room wall.
+	for i in range(12):
+		var angle := TAU * float(i) / 12.0
+		var plate := MeshInstance3D.new()
+		plate.name = "Outer_Service_Plate_%02d" % i
+		var plate_mesh := BoxMesh.new()
+		plate_mesh.size = Vector3(1.65, 0.22, 1.1)
+		plate.mesh = plate_mesh
+		plate.material_override = PlasmaFactory.standard_metal(Color("#0b1a2c"), 0.94, 0.23)
+		plate.position = Vector3(cos(angle) * 16.15, -0.02, sin(angle) * 16.15)
+		plate.rotation.y = -angle
+		parent.add_child(plate)
+		var plate_trace := MeshInstance3D.new()
+		var trace_mesh := BoxMesh.new()
+		trace_mesh.size = Vector3(1.22, 0.045, 0.055)
+		plate_trace.mesh = trace_mesh
+		plate_trace.material_override = PlasmaFactory.circuit(Color("#efffff"), accent.darkened(0.15), 4.8, 0.55)
+		plate_trace.position = plate.position + Vector3(0, 0.15, 0)
+		plate_trace.rotation.y = -angle
+		parent.add_child(plate_trace)
 
 func _add_reactor(parent: Node3D, accent: Color, index: int) -> void:
 	var base := MeshInstance3D.new()
@@ -102,9 +139,9 @@ func _add_reactor(parent: Node3D, accent: Color, index: int) -> void:
 
 	for i in range(3):
 		var deck := MeshInstance3D.new()
-		deck.mesh = PlasmaFactory.torus_mesh(3.55 - float(i) * 0.58, 0.09 if i == 0 else 0.055, 112, 10)
-		deck.material_override = PlasmaFactory.circuit(accent.lightened(0.36), accent.darkened(0.48), 6.2 + float(i) * 0.9, 0.62 + float(i) * 0.16)
-		deck.position.y = 0.51 + float(i) * 0.14
+		deck.mesh = PlasmaFactory.torus_mesh(3.55 - float(i) * 0.58, 0.14 if i == 0 else 0.095, 128, 12)
+		deck.material_override = PlasmaFactory.circuit(accent.lightened(0.42), accent.darkened(0.36), 7.0 + float(i) * 0.9, 0.62 + float(i) * 0.16)
+		deck.position.y = 0.55 + float(i) * 0.16
 		parent.add_child(deck)
 
 	for i in range(8):
@@ -175,8 +212,8 @@ func _add_reactor(parent: Node3D, accent: Color, index: int) -> void:
 		shard.position.x = 1.38 + float(i) * 0.42
 		orbit.add_child(shard)
 
-	var light := PlasmaFactory.add_glow_light(crown, accent, 4.6, 12.5, Vector3(0, 1.8, 0))
-	light.light_volumetric_fog_energy = 0.65
+	var light := PlasmaFactory.add_glow_light(crown, accent, 5.8, 16.0, Vector3(0, 1.8, 0))
+	light.light_volumetric_fog_energy = 0.8
 
 func _add_perimeter_panels(parent: Node3D, accent: Color) -> void:
 	var metal := PlasmaFactory.standard_metal(Color("#081222"), 0.94, 0.26)
@@ -211,8 +248,8 @@ func _add_perimeter_panels(parent: Node3D, accent: Color) -> void:
 		parent.add_child(lintel)
 
 	var overhead := MeshInstance3D.new()
-	overhead.mesh = PlasmaFactory.torus_mesh(16.1, 0.09, 144, 10)
-	overhead.material_override = PlasmaFactory.circuit(Color("#f4ffff"), accent.darkened(0.3), 4.6, 0.35)
+	overhead.mesh = PlasmaFactory.torus_mesh(16.1, 0.14, 160, 12)
+	overhead.material_override = PlasmaFactory.circuit(Color("#f4ffff"), accent.darkened(0.18), 5.4, 0.42)
 	overhead.position.y = 5.8
 	parent.add_child(overhead)
 
@@ -242,10 +279,11 @@ func _add_pylons(parent: Node3D, accent: Color, index: int) -> void:
 		parent.add_child(cap)
 
 		var foot := MeshInstance3D.new()
-		foot.mesh = PlasmaFactory.torus_mesh(0.76, 0.06, 48, 8)
-		foot.material_override = PlasmaFactory.circuit(accent, accent.darkened(0.6), 4.0, 0.4)
-		foot.position = p + Vector3(0, 0.12, 0)
+		foot.mesh = PlasmaFactory.torus_mesh(0.82, 0.11, 64, 10)
+		foot.material_override = PlasmaFactory.circuit(accent.lightened(0.3), accent.darkened(0.45), 5.2, 0.48)
+		foot.position = p + Vector3(0, 0.14, 0)
 		parent.add_child(foot)
+		PlasmaFactory.add_glow_light(parent, accent, 1.7, 6.8, p + Vector3(0, 3.0, 0))
 
 func _add_arches(parent: Node3D, accent: Color, index: int) -> void:
 	var positions := [Vector3(0, 0, -17.2), Vector3(0, 0, 17.2), Vector3(-17.2, 0, 0), Vector3(17.2, 0, 0)]

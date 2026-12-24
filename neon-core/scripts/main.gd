@@ -93,12 +93,18 @@ func _setup_environment() -> void:
 	environment.ambient_light_color = Color("#192544")
 	environment.ambient_light_energy = 0.19
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("#0b1930")
+	environment.fog_light_energy = 0.42
+	environment.fog_density = 0.0045
+	environment.fog_sky_affect = 0.04
+	environment.fog_sun_scatter = 0.08
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.82
-	environment.glow_strength = 0.94
-	environment.glow_bloom = 0.06
-	environment.glow_hdr_threshold = 1.55
-	environment.glow_hdr_scale = 1.08
+	environment.glow_intensity = 0.96
+	environment.glow_strength = 1.02
+	environment.glow_bloom = 0.075
+	environment.glow_hdr_threshold = 1.42
+	environment.glow_hdr_scale = 1.12
 	for level in range(1, 7):
 		environment.set_glow_level(level, true)
 	world.environment = environment
@@ -198,7 +204,7 @@ func _physics_process(delta: float) -> void:
 
 func _update_camera(delta: float) -> void:
 	var focus := player.global_position + Vector3(0, 0.8, 0)
-	var desired := player.global_position + Vector3(0, 22.5, 24.0)
+	var desired := player.global_position + Vector3(0, 18.0, 24.5)
 	camera.global_position = camera.global_position.lerp(desired, 1.0 - exp(-delta * 4.8))
 	camera.look_at(focus, Vector3.UP)
 
