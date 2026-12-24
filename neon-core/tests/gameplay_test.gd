@@ -100,11 +100,11 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var touch := main.hud
+	var touch: TouchHUD = main.get("hud") as TouchHUD
 	touch.move_vector = Vector2(0.8, 0.2)
 	touch.fire_down = true
 	touch.dash_just_pressed = true
-	var touch_frame := touch.consume_frame_inputs()
+	var touch_frame: Dictionary = touch.consume_frame_inputs()
 	if not bool(touch_frame.get("dash", false)) or touch.move_vector.length() < 0.5 or not touch.fire_down:
 		push_error("GAMEPLAY: simultaneous mobile movement/fire/dash state failed")
 		quit(1)
