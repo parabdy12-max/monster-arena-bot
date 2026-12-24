@@ -32,12 +32,12 @@ func _run() -> void:
 
 	# Pause must stop the run and resume cleanly.
 	main._toggle_pause()
-	if not main.paused:
-		push_error("GAMEPLAY: pause did not engage")
+	if not main.paused or not main.get_tree().paused:
+		push_error("GAMEPLAY: pause did not freeze the game tree")
 		quit(1)
 		return
 	main._toggle_pause()
-	if main.paused:
+	if main.paused or main.get_tree().paused:
 		push_error("GAMEPLAY: resume did not clear pause")
 		quit(1)
 		return
@@ -92,6 +92,31 @@ func _run() -> void:
 					quit(1)
 					return
 
+	var boss: EnemyCore = main._spawn_enemy(7, true, false, main.player.global_position + Vector3(6, 0, 0))
+	main._update_hud()
+	if main.hud.boss_max <= 0.0 or main.hud.boss_name.is_empty():
+		push_error("GAMEPLAY: boss HUD was not populated")
+		quit(1)
+		return
+	var boss_health_before: float = boss.health
+
+	# The Crimson Nova must visibly affect the boss health value.
+	main._activate_crimson_nova()
+	if boss.health >= boss_health_before:
+		push_error("GAMEPLAY: Crimson Nova did not reduce boss health")
+		quit(1)
+		return
+
+	# A gravity field must pull an enemy toward its center.
+	var gravity_probe: EnemyCore = main._spawn_enemy(0, false, false, main.player.global_position + Vector3(6, 0, 0))
+	var gravity_start: float = gravity_probe.global_position.distance_to(main.player.global_position)
+	main._activate_gravity_well()
+	main._update_power_fields(0.1)
+	if gravity_probe.global_position.distance_to(main.player.global_position) >= gravity_start:
+		push_error("GAMEPLAY: Azure Singularity did not pull an enemy")
+		quit(1)
+		return
+
 	var schedule_total := 0
 	for count in main.ROOM_WAVES:
 		schedule_total += count
@@ -110,7 +135,18 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("GAMEPLAY PASS: pickup/use, six powers, pause/resume, enemy defeat, 15-wave schedule, mobile input")
+	main._on_player_died()
+	if not main.get_tree().paused or not main.hud.game_over:
+		push_error("GAMEPLAY: game-over did not freeze the arena")
+		quit(1)
+		return
+	if touch._classify(Vector2(400, 300)) != "restart":
+		push_error("GAMEPLAY: restart touch target was not available")
+		quit(1)
+		return
+	main.get_tree().paused = false
+
+	print("GAMEPLAY PASS: pickup/use, six powers, boss HUD/damage, gravity field, pause/resume, game-over/restart, 15-wave schedule, mobile input")
 	main.queue_free()
 	await process_frame
 	quit(0)

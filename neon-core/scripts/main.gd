@@ -567,7 +567,8 @@ func _use_power() -> void:
 			status_message = "FLUX STEP  //  PHASE TRACE"
 		5:
 			slow_field_time = 6.5
-			_spawn_field_visual(player.global_position, POWER_COLORS[5], 13.0, 6.5)
+			var chrono_visual := _spawn_field_visual(player.global_position, POWER_COLORS[5], 13.0, 6.5)
+			power_fields.append({"type": 5, "position": player.global_position, "radius": 13.0, "life": 6.5, "node": chrono_visual})
 			status_message = "CHRONO FIELD  //  TIME DILATED"
 
 func _activate_gravity_well() -> void:
@@ -690,6 +691,7 @@ func _spawn_field_visual(pos: Vector3, color: Color, radius: float, duration: fl
 		var orbit := Node3D.new()
 		orbit.position.y = 0.08 + float(i) * 0.14
 		orbit.rotation.x = deg_to_rad(float(i) * 32.0)
+		orbit.set_meta("orbit_speed", 0.45 + float(i) * 0.22)
 		visual.add_child(orbit)
 		var ring := MeshInstance3D.new()
 		ring.mesh = PlasmaFactory.torus_mesh(radius * (0.54 + float(i) * 0.17), 0.07 + float(i) * 0.012, 128, 10)
@@ -726,15 +728,16 @@ func _update_power_fields(delta: float) -> void:
 	for i in range(power_fields.size() - 1, -1, -1):
 		var field: Dictionary = power_fields[i]
 		field["life"] = float(field["life"]) - delta
-		for enemy in enemies:
-			if is_instance_valid(enemy):
-				var offset: Vector3 = field["position"] - enemy.global_position
-				offset.y = 0.0
-				var distance := offset.length()
-				if distance < float(field["radius"]) and distance > 0.2:
-					enemy.global_position += offset.normalized() * (9.5 * delta)
-					if distance < 2.0:
-						enemy.take_damage(4.0 * delta)
+		if int(field["type"]) == 0:
+			for enemy in enemies:
+				if is_instance_valid(enemy):
+					var offset: Vector3 = field["position"] - enemy.global_position
+					offset.y = 0.0
+					var distance := offset.length()
+					if distance < float(field["radius"]) and distance > 0.2:
+						enemy.global_position += offset.normalized() * (9.5 * delta)
+						if distance < 2.0:
+							enemy.take_damage(4.0 * delta)
 		if field.has("node") and is_instance_valid(field["node"]):
 			field["node"].rotate_y(delta * 0.72)
 			for orbit in field["node"].get_children():
