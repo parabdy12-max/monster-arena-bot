@@ -364,5 +364,8 @@ func get_room_center(index: int) -> Vector3:
 
 func set_active_room(index: int) -> void:
 	active_room = clampi(index, 0, 8)
-	for i in range(room_ambience.size()):
-		room_ambience[i].light_energy = 1.25 if i == active_room else 0.38
+	for i in range(room_nodes.size()):
+		var nearby := absi(i - active_room) <= 1
+		room_nodes[i].visible = nearby
+		if i < room_ambience.size():
+			room_ambience[i].light_energy = 1.25 if i == active_room else (0.32 if nearby else 0.0)

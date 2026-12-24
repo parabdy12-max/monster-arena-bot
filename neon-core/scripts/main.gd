@@ -43,6 +43,8 @@ var game_over := false
 var victory := false
 var high_score := 0
 var best_wave := 0
+var saved_music_enabled := true
+var saved_sfx_enabled := true
 var total_time := 0.0
 var save_config := ConfigFile.new()
 const SAVE_PATH := "user://neon_core_progress.cfg"
@@ -78,6 +80,7 @@ func _ready() -> void:
 	audio = AUDIO_SCRIPT.new()
 	audio.name = "Procedural_Audio_Director"
 	add_child(audio)
+	audio.apply_saved_settings(saved_music_enabled, saved_sfx_enabled)
 	arena.set_active_room(0)
 	_begin_wave()
 
@@ -91,11 +94,11 @@ func _setup_environment() -> void:
 	environment.ambient_light_energy = 0.19
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = true
-	environment.glow_intensity = 1.18
-	environment.glow_strength = 1.12
-	environment.glow_bloom = 0.12
-	environment.glow_hdr_threshold = 1.22
-	environment.glow_hdr_scale = 1.28
+	environment.glow_intensity = 0.82
+	environment.glow_strength = 0.94
+	environment.glow_bloom = 0.06
+	environment.glow_hdr_threshold = 1.55
+	environment.glow_hdr_scale = 1.08
 	for level in range(1, 7):
 		environment.set_glow_level(level, true)
 	world.environment = environment
@@ -112,8 +115,11 @@ func _setup_environment() -> void:
 func _process(delta: float) -> void:
 	total_time += delta
 	audio_toggle_cooldown = maxf(0.0, audio_toggle_cooldown - delta)
-	if Input.is_action_just_pressed("pause") or Input.is_key_pressed(KEY_ESCAPE):
+	if Input.is_action_just_pressed("pause"):
 		_toggle_pause()
+	if (game_over or victory) and Input.is_key_pressed(KEY_R):
+		_restart_run()
+		return
 	var input_data: Dictionary = hud.consume_frame_inputs()
 	if bool(input_data.get("restart", false)):
 		_restart_run()
@@ -129,6 +135,7 @@ func _process(delta: float) -> void:
 		mobile_dash_requested = true
 	if bool(input_data.get("audio", false)) and audio_toggle_cooldown <= 0.0:
 		audio.toggle_music()
+		_save_settings()
 		audio_toggle_cooldown = 0.4
 	if Input.is_key_pressed(KEY_1):
 		selected_power = 0
@@ -142,10 +149,9 @@ func _process(delta: float) -> void:
 		selected_power = 4
 	elif Input.is_key_pressed(KEY_6):
 		selected_power = 5
-	if Input.is_key_pressed(KEY_Q) and not paused:
-		_use_power()
 	if Input.is_key_pressed(KEY_M) and audio_toggle_cooldown <= 0.0:
 		audio.toggle_music()
+		_save_settings()
 		audio_toggle_cooldown = 0.4
 
 	if paused or game_over or victory:
@@ -780,14 +786,19 @@ func _load_progress() -> void:
 	if save_config.load(SAVE_PATH) == OK:
 		high_score = int(save_config.get_value("progress", "high_score", 0))
 		best_wave = int(save_config.get_value("progress", "best_wave", 0))
+		saved_music_enabled = bool(save_config.get_value("settings", "music_enabled", true))
+		saved_sfx_enabled = bool(save_config.get_value("settings", "sfx_enabled", true))
+
+func _save_settings() -> void:
+	save_config.set_value("settings", "music_enabled", audio.music_enabled if audio else saved_music_enabled)
+	save_config.set_value("settings", "sfx_enabled", audio.sfx_enabled if audio else saved_sfx_enabled)
+	save_config.save(SAVE_PATH)
 
 func _save_progress() -> void:
 	high_score = maxi(high_score, score)
 	save_config.set_value("progress", "high_score", high_score)
 	save_config.set_value("progress", "best_wave", best_wave)
-	save_config.set_value("settings", "music_enabled", audio.music_enabled if audio else true)
-	save_config.set_value("settings", "sfx_enabled", audio.sfx_enabled if audio else true)
-	save_config.save(SAVE_PATH)
+	_save_settings()
 
 func debug_snapshot() -> Dictionary:
 	return {"rooms": arena.room_centers.size() if arena else 0, "wave": wave, "room": room_index, "enemy_types": 8, "power_types": inventory.size(), "enemies": enemies.size(), "paused": paused, "health": player.health if player else 0.0}

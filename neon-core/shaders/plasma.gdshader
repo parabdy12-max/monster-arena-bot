@@ -51,6 +51,12 @@ float fbm(vec3 p) {
 	return value;
 }
 
+float fbm_fast(vec3 p) {
+	float first = noise3(p);
+	float second = noise3(p * 2.03 + vec3(5.2, 1.7, 3.1));
+	return first * 0.68 + second * 0.32;
+}
+
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -60,9 +66,9 @@ void fragment() {
 	vec3 p = v_world_pos * (vein_scale * 0.16);
 	float t = TIME * flow_speed;
 	vec3 warp = vec3(
-		fbm(p + vec3(0.0, t * 0.42, seed)),
-		fbm(p + vec3(7.1, -t * 0.31, seed + 3.7)),
-		fbm(p + vec3(-4.2, t * 0.22, seed + 9.1))
+		fbm_fast(p + vec3(0.0, t * 0.42, seed)),
+		fbm_fast(p + vec3(7.1, -t * 0.31, seed + 3.7)),
+		fbm_fast(p + vec3(-4.2, t * 0.22, seed + 9.1))
 	);
 	float n = fbm(p + (warp - 0.5) * turbulence * 2.2 + vec3(t * 0.18, -t * 0.36, t * 0.12));
 	float veins = smoothstep(0.48, 0.83, 1.0 - abs(n - 0.53) * 2.0);
