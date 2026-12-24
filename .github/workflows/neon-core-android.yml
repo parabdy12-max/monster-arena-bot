@@ -89,7 +89,7 @@ jobs:
       - name: Export arm64 and x86_64 debug APK
         run: |
           mkdir -p neon-core/build
-          godot --headless --path neon-core --export-debug "Android" neon-core/build/NEON_CORE-debug.apk
+          godot --headless --path neon-core --export-debug "Android" build/NEON_CORE-debug.apk
           test -s neon-core/build/NEON_CORE-debug.apk
           unzip -t neon-core/build/NEON_CORE-debug.apk
       - name: Upload APK artifact
