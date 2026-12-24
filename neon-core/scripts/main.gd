@@ -275,6 +275,30 @@ func _spawn_projectile(pos: Vector3, direction: Vector3, color: Color, speed: fl
 	tail.rotation.x = PI * 0.5
 	tail.position.z = -radius * 1.5
 	node.add_child(tail)
+	if power_id == 2:
+		var convergence_rig := Node3D.new()
+		convergence_rig.name = "Violet_Orbit_Filaments"
+		node.add_child(convergence_rig)
+		for orbit_index in range(3):
+			var orbit := Node3D.new()
+			orbit.rotation = Vector3(deg_to_rad(38.0 + float(orbit_index) * 34.0), 0.0, deg_to_rad(float(orbit_index) * 47.0))
+			convergence_rig.add_child(orbit)
+			var orbit_ring := MeshInstance3D.new()
+			orbit_ring.mesh = PlasmaFactory.torus_mesh(radius * (1.32 + float(orbit_index) * 0.46), 0.045 + float(orbit_index) * 0.012, 72, 8)
+			orbit_ring.material_override = PlasmaFactory.circuit(Color("#f7ecff"), color, 7.0 + float(orbit_index) * 0.8, 1.4)
+			orbit.add_child(orbit_ring)
+			var shard := MeshInstance3D.new()
+			var shard_mesh := PrismMesh.new()
+			shard_mesh.size = Vector3(radius * 0.28, radius * 0.9, radius * 0.28)
+			shard.mesh = shard_mesh
+			shard.material_override = PlasmaFactory.plasma(Color("#10051e"), color, Color("#ffffff"), 5.2, float(orbit_index) * 3.1, 1.7)
+			shard.position.x = radius * (1.32 + float(orbit_index) * 0.46)
+			orbit.add_child(shard)
+		var crown := MeshInstance3D.new()
+		crown.mesh = PlasmaFactory.torus_mesh(radius * 0.88, 0.055, 96, 10)
+		crown.material_override = PlasmaFactory.circuit(Color("#ffffff"), color.lightened(0.25), 6.7, 1.9)
+		crown.position.y = radius * 0.25
+		node.add_child(crown)
 	projectiles.append({"node": node, "direction": direction.normalized(), "speed": speed, "damage": damage, "friendly": friendly, "life": 4.2, "power_id": power_id, "blast_radius": blast_radius})
 
 func spawn_enemy_orb(pos: Vector3, direction: Vector3, color: Color, speed: float, damage: float) -> void:
@@ -289,6 +313,9 @@ func _update_projectiles(delta: float) -> void:
 			continue
 		data["life"] = float(data["life"]) - delta
 		node.global_position += data["direction"] * float(data["speed"]) * delta
+		for child in node.get_children():
+			if child.has_meta("orbit_speed"):
+				child.rotate_y(delta * float(child.get_meta("orbit_speed")))
 		var hit := false
 		if bool(data["friendly"]):
 			for enemy in enemies:
@@ -537,7 +564,7 @@ func _activate_gravity_well() -> void:
 
 func _activate_crimson_nova() -> void:
 	var pos := player.global_position
-	_spawn_field_visual(pos, POWER_COLORS[1], 13.0, 0.7)
+	_spawn_nova_visual(pos, 13.0)
 	for enemy in enemies:
 		if is_instance_valid(enemy):
 			var offset: Vector3 = enemy.global_position - pos
@@ -555,9 +582,75 @@ func _activate_violet_convergence() -> void:
 		direction = target.global_position - player.global_position
 		direction.y = 0.0
 		direction = direction.normalized()
-	_spawn_projectile(player.global_position + Vector3(0, 1.2, 0) + direction * 1.4, direction, POWER_COLORS[2], 15.0, 115.0, true, 0.94, 2, 6.6)
-	_spawn_energy_burst(player.global_position, POWER_COLORS[2], 3.2)
+	_spawn_violet_charge(player.global_position + Vector3(0, 1.2, 0))
+	_spawn_projectile(player.global_position + Vector3(0, 1.2, 0) + direction * 1.4, direction, POWER_COLORS[2], 18.0, 170.0, true, 1.12, 2, 9.0)
+	_spawn_energy_burst(player.global_position, POWER_COLORS[2], 4.0)
 	status_message = "VIOLET CONVERGENCE  //  CORE RELEASED"
+
+func _spawn_violet_charge(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "Violet_Convergence_Charge"
+	var heart := MeshInstance3D.new()
+	heart.mesh = PlasmaFactory.sphere_mesh(1.0, 2.0, 48, 32)
+	heart.material_override = PlasmaFactory.plasma(Color("#10051e"), Color("#b96aff"), Color("#ffffff"), 9.4, 17.2, 1.9)
+	root.add_child(heart)
+	for i in range(4):
+		var orbit := Node3D.new()
+		orbit.rotation = Vector3(deg_to_rad(24.0 + float(i) * 27.0), 0.0, deg_to_rad(float(i) * 39.0))
+		root.add_child(orbit)
+		var ring := MeshInstance3D.new()
+		ring.mesh = PlasmaFactory.torus_mesh(1.25 + float(i) * 0.42, 0.05, 96, 10)
+		ring.material_override = PlasmaFactory.circuit(Color("#fff7ff"), Color("#c17cff"), 7.0 + float(i) * 0.55, 1.6)
+		orbit.add_child(ring)
+		var fragment := MeshInstance3D.new()
+		var fragment_mesh := PrismMesh.new()
+		fragment_mesh.size = Vector3(0.22, 0.78, 0.22)
+		fragment.mesh = fragment_mesh
+		fragment.material_override = PlasmaFactory.plasma(Color("#160923"), Color("#d28aff"), Color("#ffffff"), 5.4, float(i) * 2.3, 1.8)
+		fragment.position.x = 1.25 + float(i) * 0.42
+		orbit.add_child(fragment)
+		orbit.set_meta("orbit_speed", 0.8 + float(i) * 0.22)
+	PlasmaFactory.add_glow_light(root, Color("#c17cff"), 3.8, 7.5, Vector3.ZERO)
+	add_child(root)
+	root.global_position = pos
+	var tween := create_tween()
+	tween.tween_property(root, "scale", Vector3.ONE * 1.18, 0.22)
+	tween.tween_interval(0.18)
+	tween.tween_property(root, "scale", Vector3.ONE * 0.15, 0.3)
+	tween.tween_callback(root.queue_free)
+
+func _spawn_nova_visual(pos: Vector3, radius: float) -> void:
+	var root := Node3D.new()
+	root.name = "Crimson_Nova_Impact"
+	var heart := MeshInstance3D.new()
+	heart.mesh = PlasmaFactory.sphere_mesh(0.92, 1.84, 40, 28)
+	heart.material_override = PlasmaFactory.plasma(Color("#1b0308"), Color("#ff3d54"), Color("#fff2ee"), 8.8, 24.0, 2.0)
+	root.add_child(heart)
+	for i in range(3):
+		var ring := MeshInstance3D.new()
+		ring.mesh = PlasmaFactory.torus_mesh(1.0 + float(i) * 0.72, 0.075, 112, 10)
+		ring.material_override = PlasmaFactory.circuit(Color("#fff4ed"), Color("#ff4658"), 8.5 - float(i) * 0.7, 1.8 + float(i) * 0.2)
+		ring.position.y = float(i) * 0.12
+		root.add_child(ring)
+	for i in range(16):
+		var angle := TAU * float(i) / 16.0
+		var ray := MeshInstance3D.new()
+		var ray_mesh := PrismMesh.new()
+		ray_mesh.size = Vector3(0.22, randf_range(1.0, 2.0), 0.22)
+		ray.mesh = ray_mesh
+		ray.material_override = PlasmaFactory.plasma(Color("#18050b"), Color("#ff5362"), Color("#ffffff"), 5.2, float(i), 1.65)
+		ray.position = Vector3(cos(angle) * 1.2, 0.3, sin(angle) * 1.2)
+		ray.rotation.z = -cos(angle) * 0.9
+		ray.rotation.x = sin(angle) * 0.9
+		root.add_child(ray)
+	PlasmaFactory.add_glow_light(root, Color("#ff485c"), 5.2, radius + 7.0, Vector3(0, 1.0, 0))
+	add_child(root)
+	root.global_position = pos + Vector3(0, 0.2, 0)
+	var tween := create_tween()
+	tween.tween_property(root, "scale", Vector3.ONE * radius / 2.2, 0.36)
+	tween.tween_interval(0.12)
+	tween.tween_property(root, "scale", Vector3.ONE * radius * 0.88, 0.28)
+	tween.tween_callback(root.queue_free)
 
 func _spawn_shield_visual() -> void:
 	var shield := MeshInstance3D.new()
@@ -576,16 +669,42 @@ func _spawn_shield_visual() -> void:
 	tween.tween_property(shield, "transparency", 1.0, 0.45)
 	tween.tween_callback(shield.queue_free)
 
-func _spawn_field_visual(pos: Vector3, color: Color, radius: float, duration: float) -> MeshInstance3D:
-	var visual := MeshInstance3D.new()
-	visual.mesh = PlasmaFactory.torus_mesh(radius * 0.7, 0.09, 128, 10)
-	visual.material_override = PlasmaFactory.circuit(color.lightened(0.32), color.darkened(0.5), 8.0, 1.6)
+func _spawn_field_visual(pos: Vector3, color: Color, radius: float, duration: float) -> Node3D:
+	var visual := Node3D.new()
+	visual.name = "Energy_Field_" + color.to_html(false)
+	for i in range(3):
+		var orbit := Node3D.new()
+		orbit.position.y = 0.08 + float(i) * 0.14
+		orbit.rotation.x = deg_to_rad(float(i) * 32.0)
+		visual.add_child(orbit)
+		var ring := MeshInstance3D.new()
+		ring.mesh = PlasmaFactory.torus_mesh(radius * (0.54 + float(i) * 0.17), 0.07 + float(i) * 0.012, 128, 10)
+		ring.material_override = PlasmaFactory.circuit(color.lightened(0.38), color.darkened(0.52), 7.4 + float(i) * 0.65, 1.3 + float(i) * 0.2)
+		orbit.add_child(ring)
+		orbit.set_meta("orbit_speed", 0.45 + float(i) * 0.22)
+	var core := MeshInstance3D.new()
+	core.mesh = PlasmaFactory.sphere_mesh(0.78, 1.56, 40, 28)
+	core.material_override = PlasmaFactory.plasma(Color("#020611"), color, Color("#ffffff"), 7.0, radius + duration, 1.6)
+	core.position.y = 1.08
+	visual.add_child(core)
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var shard := MeshInstance3D.new()
+		var prism := PrismMesh.new()
+		prism.size = Vector3(0.2, 0.72, 0.2)
+		shard.mesh = prism
+		shard.material_override = PlasmaFactory.plasma(Color("#071026"), color, Color("#ffffff"), 4.8, float(i) * 1.9, 1.6)
+		shard.position = Vector3(cos(angle) * radius * 0.52, 0.4 + sin(angle * 2.0) * 0.15, sin(angle) * radius * 0.52)
+		shard.rotation.z = -cos(angle) * 0.28
+		visual.add_child(shard)
+	PlasmaFactory.add_glow_light(visual, color, 2.4, radius + 5.0, Vector3(0, 1.1, 0))
 	add_child(visual)
-	visual.global_position = pos + Vector3(0, 0.1, 0)
+	visual.global_position = pos + Vector3(0, 0.05, 0)
+	visual.scale = Vector3.ONE * 0.58
 	var tween := create_tween()
-	tween.tween_property(visual, "scale", Vector3.ONE * 1.3, minf(0.35, duration * 0.4))
+	tween.tween_property(visual, "scale", Vector3.ONE, minf(0.32, duration * 0.28))
 	tween.tween_interval(maxf(0.0, duration - 0.7))
-	tween.tween_property(visual, "transparency", 1.0, 0.35)
+	tween.tween_property(visual, "scale", Vector3.ONE * 1.12, 0.35)
 	tween.tween_callback(visual.queue_free)
 	return visual
 
@@ -602,6 +721,11 @@ func _update_power_fields(delta: float) -> void:
 					enemy.global_position += offset.normalized() * (9.5 * delta)
 					if distance < 2.0:
 						enemy.take_damage(4.0 * delta)
+		if field.has("node") and is_instance_valid(field["node"]):
+			field["node"].rotate_y(delta * 0.72)
+			for orbit in field["node"].get_children():
+				if orbit.has_meta("orbit_speed"):
+					orbit.rotate_y(delta * float(orbit.get_meta("orbit_speed")))
 		if float(field["life"]) <= 0.0:
 			_spawn_energy_burst(field["position"], POWER_COLORS[int(field["type"])], 5.0)
 			power_fields.remove_at(i)
@@ -616,7 +740,16 @@ func _apply_area_damage(pos: Vector3, radius: float, damage: float) -> void:
 func _update_hud() -> void:
 	if not hud or not player:
 		return
-	hud.set_state({"hp": player.health, "energy": player.energy, "score": score, "wave": wave, "room": room_index, "room_name": ROOM_NAMES[room_index], "inventory": inventory, "selected_slot": selected_power, "status": status_message, "paused": paused, "game_over": game_over, "victory": victory})
+	var boss_hp := 0.0
+	var boss_max := 0.0
+	var boss_name := ""
+	for enemy in enemies:
+		if is_instance_valid(enemy) and enemy.is_boss:
+			boss_hp = enemy.health
+			boss_max = enemy.max_health
+			boss_name = EnemyCore.TYPE_NAMES[enemy.enemy_kind]
+			break
+	hud.set_state({"hp": player.health, "energy": player.energy, "score": score, "wave": wave, "room": room_index, "room_name": ROOM_NAMES[room_index], "inventory": inventory, "selected_slot": selected_power, "status": status_message, "paused": paused, "game_over": game_over, "victory": victory, "boss_hp": boss_hp, "boss_max": boss_max, "boss_name": boss_name})
 
 func on_player_dash() -> void:
 	audio.play_dash()
