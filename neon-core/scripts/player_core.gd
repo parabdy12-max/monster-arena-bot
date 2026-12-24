@@ -55,7 +55,7 @@ func _build_visual() -> void:
 
 		var ring := MeshInstance3D.new()
 		ring.mesh = PlasmaFactory.torus_mesh(1.1 + float(i) * 0.22, 0.035 + float(i) * 0.008, 96, 8)
-		var tint := [Color("#61f5ff"), Color("#6a8fff"), Color("#d28aff")][i]
+		var tint: Color = [Color("#61f5ff"), Color("#6a8fff"), Color("#d28aff")][i]
 		ring.material_override = PlasmaFactory.circuit(tint, tint.darkened(0.55), 4.3 + float(i) * 0.8, 0.75)
 		rig.add_child(ring)
 

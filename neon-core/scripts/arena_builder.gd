@@ -87,7 +87,7 @@ func _add_pylons(parent: Node3D, accent: Color, index: int) -> void:
 		Vector3(-15.4, 0, 15.4), Vector3(15.4, 0, 15.4)
 	]
 	for i in range(points.size()):
-		var p := points[i]
+		var p: Vector3 = points[i]
 		var pylon := MeshInstance3D.new()
 		var cylinder := CylinderMesh.new()
 		cylinder.top_radius = 0.58

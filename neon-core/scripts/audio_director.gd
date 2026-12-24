@@ -97,7 +97,7 @@ func play_pickup() -> void:
 	play_tone(780.0, 0.2, 0.18, 460.0, 0)
 
 func play_power(color_index: int) -> void:
-	var base := [110.0, 75.0, 145.0, 320.0, 220.0, 180.0][clampi(color_index, 0, 5)]
+	var base: float = [110.0, 75.0, 145.0, 320.0, 220.0, 180.0][clampi(color_index, 0, 5)]
 	play_tone(base, 0.65, 0.28, base * 2.4, 2)
 
 func play_boss() -> void:
