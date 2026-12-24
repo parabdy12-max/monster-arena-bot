@@ -56,7 +56,61 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("GAMEPLAY PASS: power pickup/use, pause/resume, enemy defeat")
+	# Exercise all six procedural powers and verify each consumes one stored charge.
+	for power_id in range(6):
+		main.inventory[power_id] = 1
+		main.selected_power = power_id
+		main._use_power()
+		if int(main.inventory[power_id]) != 0:
+			push_error("GAMEPLAY: power %d was not consumed" % power_id)
+			quit(1)
+			return
+		match power_id:
+			0:
+				if main.power_fields.is_empty():
+					push_error("GAMEPLAY: Azure gravity field was not created")
+					quit(1)
+					return
+			2:
+				if main.projectiles.is_empty():
+					push_error("GAMEPLAY: Violet convergence projectile missing")
+					quit(1)
+					return
+			3:
+				if main.player.shield_time <= 0.0:
+					push_error("GAMEPLAY: Aegis shield did not activate")
+					quit(1)
+					return
+			4:
+				if main.player.dash_time <= 0.0:
+					push_error("GAMEPLAY: Flux Step did not activate")
+					quit(1)
+					return
+			5:
+				if main.slow_field_time <= 0.0:
+					push_error("GAMEPLAY: Chrono Field did not activate")
+					quit(1)
+					return
+
+	var schedule_total := 0
+	for count in main.ROOM_WAVES:
+		schedule_total += count
+	if schedule_total != 15:
+		push_error("GAMEPLAY: room schedule does not contain 15 waves")
+		quit(1)
+		return
+
+	var touch := main.hud
+	touch.move_vector = Vector2(0.8, 0.2)
+	touch.fire_down = true
+	touch.dash_just_pressed = true
+	var touch_frame := touch.consume_frame_inputs()
+	if not bool(touch_frame.get("dash", false)) or touch.move_vector.length() < 0.5 or not touch.fire_down:
+		push_error("GAMEPLAY: simultaneous mobile movement/fire/dash state failed")
+		quit(1)
+		return
+
+	print("GAMEPLAY PASS: pickup/use, six powers, pause/resume, enemy defeat, 15-wave schedule, mobile input")
 	main.queue_free()
 	await process_frame
 	quit(0)

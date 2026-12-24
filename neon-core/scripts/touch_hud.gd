@@ -20,6 +20,9 @@ var status_text := "SYSTEM ONLINE"
 var paused := false
 var game_over := false
 var victory := false
+var boss_hp := 0.0
+var boss_max := 0.0
+var boss_name := ""
 var touch_roles: Dictionary = {}
 var mouse_role := ""
 
@@ -42,6 +45,9 @@ func set_state(data: Dictionary) -> void:
 	paused = bool(data.get("paused", paused))
 	game_over = bool(data.get("game_over", game_over))
 	victory = bool(data.get("victory", victory))
+	boss_hp = float(data.get("boss_hp", 0.0))
+	boss_max = float(data.get("boss_max", 0.0))
+	boss_name = str(data.get("boss_name", ""))
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
@@ -208,6 +214,14 @@ func _draw() -> void:
 
 	if not status_text.is_empty():
 		draw_string(font, Vector2(w * 0.5 - 125, 160), status_text, HORIZONTAL_ALIGNMENT_CENTER, 250, 12, Color("#d3f7ff"))
+
+	if boss_max > 0.0:
+		var boss_bar := Rect2(w * 0.5 - 180.0, h - 92.0, 360.0, 8.0)
+		draw_string(font, Vector2(w * 0.5 - 180.0, h - 100.0), boss_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 360, 10, Color("#f0dfff"))
+		draw_rect(boss_bar, Color(0.018, 0.014, 0.04, 0.94), true)
+		var boss_fill := Rect2(boss_bar.position, Vector2(boss_bar.size.x * clampf(boss_hp / boss_max, 0.0, 1.0), boss_bar.size.y))
+		draw_rect(boss_fill, Color("#d85cff"), true)
+		draw_rect(boss_bar, Color("#d9a6ff"), false, 1.0)
 
 	if paused or game_over or victory:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.005, 0.018, 0.68), true)
