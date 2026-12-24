@@ -63,7 +63,7 @@ func _ready() -> void:
 	player.player_died.connect(_on_player_died)
 	camera = Camera3D.new()
 	camera.name = "Arena_Camera"
-	camera.fov = 48.0
+	camera.fov = 52.0
 	camera.near = 0.1
 	camera.far = 260.0
 	add_child(camera)
@@ -87,7 +87,7 @@ func _setup_environment() -> void:
 	environment.background_color = Color("#01030a")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#192544")
-	environment.ambient_light_energy = 0.27
+	environment.ambient_light_energy = 0.19
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = true
 	environment.glow_intensity = 1.18
@@ -188,7 +188,7 @@ func _physics_process(delta: float) -> void:
 
 func _update_camera(delta: float) -> void:
 	var focus := player.global_position + Vector3(0, 0.8, 0)
-	var desired := player.global_position + Vector3(0, 29.0, 19.5)
+	var desired := player.global_position + Vector3(0, 22.5, 24.0)
 	camera.global_position = camera.global_position.lerp(desired, 1.0 - exp(-delta * 4.8))
 	camera.look_at(focus, Vector3.UP)
 

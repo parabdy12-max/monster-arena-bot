@@ -49,6 +49,7 @@ func _build_visual() -> void:
 	body.material_override = core_material
 	body.position.y = 1.0
 	visual_root.add_child(body)
+	_add_archetype_details(tint)
 	var armor := MeshInstance3D.new()
 	var armor_mesh := TorusMesh.new()
 	armor_mesh.inner_radius = 1.85 if is_boss else 0.72
@@ -78,6 +79,120 @@ func _build_visual() -> void:
 		orbit.add_child(shard)
 		orbit.set_meta("orbit_speed", 0.45 + float(i) * 0.12)
 	PlasmaFactory.add_glow_light(visual_root, tint, 2.6 if not is_boss else 7.2, 5.5 if not is_boss else 12.0, Vector3(0, 1.0, 0))
+
+func _add_archetype_details(tint: Color) -> void:
+	match enemy_kind:
+		0:
+			for side in [-1.0, 1.0]:
+				var wing := MeshInstance3D.new()
+				var wing_mesh := PrismMesh.new()
+				wing_mesh.size = Vector3(0.38, 1.25, 0.48)
+				wing.mesh = wing_mesh
+				wing.material_override = PlasmaFactory.plasma(Color("#061020"), tint, Color("#ffffff"), 4.8, side + 2.0, 1.6)
+				wing.position = Vector3(side * 0.9, 1.18, 0.0)
+				wing.rotation.z = -side * 0.42
+				visual_root.add_child(wing)
+		1:
+			for side in [-1.0, 1.0]:
+				for front in [-1.0, 1.0]:
+					var plate := MeshInstance3D.new()
+					var plate_mesh := BoxMesh.new()
+					plate_mesh.size = Vector3(0.62, 0.48, 0.22)
+					plate.mesh = plate_mesh
+					plate.material_override = PlasmaFactory.standard_metal(Color("#18283a"), 0.96, 0.17)
+					plate.position = Vector3(side * 0.82, 1.3, front * 0.62)
+					plate.rotation.z = -side * 0.12
+					visual_root.add_child(plate)
+					var plate_edge := MeshInstance3D.new()
+					var edge_mesh := BoxMesh.new()
+					edge_mesh.size = Vector3(0.5, 0.045, 0.035)
+					plate_edge.mesh = edge_mesh
+					plate_edge.material_override = PlasmaFactory.circuit(Color("#ffffff"), tint, 4.5, 0.55)
+					plate_edge.position = plate.position + Vector3(0, 0.25, front * 0.13)
+					visual_root.add_child(plate_edge)
+		2:
+			for i in range(6):
+				var angle := TAU * float(i) / 6.0
+				var tentacle := MeshInstance3D.new()
+				var tentacle_mesh := CylinderMesh.new()
+				tentacle_mesh.top_radius = 0.045
+				tentacle_mesh.bottom_radius = 0.13
+				tentacle_mesh.height = 1.55
+				tentacle_mesh.radial_segments = 8
+				tentacle.mesh = tentacle_mesh
+				tentacle.material_override = PlasmaFactory.plasma(Color("#071026"), tint, Color("#ffffff"), 3.3, float(i), 1.4)
+				tentacle.position = Vector3(cos(angle) * 0.84, 0.62, sin(angle) * 0.84)
+				tentacle.rotation.z = cos(angle) * 0.68
+				tentacle.rotation.x = sin(angle) * 0.68
+				visual_root.add_child(tentacle)
+		3:
+			for i in range(3):
+				var angle := TAU * float(i) / 3.0
+				var barrel := MeshInstance3D.new()
+				var barrel_mesh := CylinderMesh.new()
+				barrel_mesh.top_radius = 0.12
+				barrel_mesh.bottom_radius = 0.23
+				barrel_mesh.height = 1.28
+				barrel_mesh.radial_segments = 8
+				barrel.mesh = barrel_mesh
+				barrel.material_override = PlasmaFactory.standard_metal(Color("#18263a"), 0.94, 0.18)
+				barrel.position = Vector3(cos(angle) * 0.76, 1.38, sin(angle) * 0.76)
+				barrel.rotation.z = -cos(angle) * 0.38
+				barrel.rotation.x = sin(angle) * 0.38
+				visual_root.add_child(barrel)
+				var muzzle := MeshInstance3D.new()
+				muzzle.mesh = PlasmaFactory.torus_mesh(0.17, 0.035, 28, 8)
+				muzzle.material_override = PlasmaFactory.circuit(Color("#ffffff"), tint, 5.6, 1.5)
+				muzzle.position = barrel.position + Vector3(cos(angle) * 0.5, 0.55, sin(angle) * 0.5)
+				visual_root.add_child(muzzle)
+		4:
+			for i in range(7):
+				var angle := TAU * float(i) / 7.0
+				var shard := MeshInstance3D.new()
+				var shard_mesh := PrismMesh.new()
+				shard_mesh.size = Vector3(0.28, 0.82, 0.28)
+				shard.mesh = shard_mesh
+				shard.material_override = PlasmaFactory.plasma(Color("#061020"), tint.lightened(0.18), Color("#ffffff"), 5.0, float(i) * 1.3, 1.2)
+				shard.position = Vector3(cos(angle) * 1.08, 1.0 + sin(angle * 2.0) * 0.22, sin(angle) * 1.08)
+				shard.rotation.z = -cos(angle) * 0.32
+				visual_root.add_child(shard)
+		5:
+			for side in [-1.0, 1.0]:
+				var afterimage := MeshInstance3D.new()
+				afterimage.mesh = _body_mesh()
+				var after_mat := PlasmaFactory.plasma(Color("#07142b"), tint.lightened(0.2), Color("#ffffff"), 2.6, side + 5.0, 1.7)
+				afterimage.material_override = after_mat
+				afterimage.position = Vector3(side * 0.92, 0.92, -0.22)
+				afterimage.scale = Vector3.ONE * 0.68
+				afterimage.transparency = 0.62
+				visual_root.add_child(afterimage)
+		6:
+			for i in range(8):
+				var angle := TAU * float(i) / 8.0
+				var mine_spike := MeshInstance3D.new()
+				var spike_mesh := PrismMesh.new()
+				spike_mesh.size = Vector3(0.24, 0.92, 0.24)
+				mine_spike.mesh = spike_mesh
+				mine_spike.material_override = PlasmaFactory.plasma(Color("#1b0717"), tint, Color("#ffffff"), 4.4, float(i) * 0.7, 1.8)
+				mine_spike.position = Vector3(cos(angle) * 0.98, 0.95, sin(angle) * 0.98)
+				mine_spike.rotation.z = -cos(angle) * 0.44
+				visual_root.add_child(mine_spike)
+		7:
+			for i in range(3):
+				var halo := MeshInstance3D.new()
+				halo.mesh = PlasmaFactory.torus_mesh(1.05 + float(i) * 0.35, 0.052, 96, 9)
+				halo.material_override = PlasmaFactory.circuit(Color("#f7ffff"), tint, 5.8 + float(i) * 0.8, 0.65 + float(i) * 0.2)
+				halo.position.y = 1.0 + float(i) * 0.24
+				halo.rotation.x = deg_to_rad(38.0 + float(i) * 38.0)
+				halo.rotation.z = deg_to_rad(float(i) * 27.0)
+				visual_root.add_child(halo)
+				var glyph := MeshInstance3D.new()
+				var glyph_mesh := PrismMesh.new()
+				glyph_mesh.size = Vector3(0.33, 0.88, 0.33)
+				glyph.mesh = glyph_mesh
+				glyph.material_override = PlasmaFactory.plasma(Color("#060d22"), tint, Color("#ffffff"), 5.1, float(i) * 3.0, 1.0)
+				glyph.position = Vector3(cos(float(i) * TAU / 3.0) * 1.58, 1.0, sin(float(i) * TAU / 3.0) * 1.58)
+				visual_root.add_child(glyph)
 
 func _body_mesh() -> Mesh:
 	if is_boss:
