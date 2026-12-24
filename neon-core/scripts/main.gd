@@ -59,7 +59,7 @@ func _ready() -> void:
 	player.name = "Player_Core"
 	player.initialize(self)
 	add_child(player)
-	player.global_position = arena.get_room_center(0)
+	player.global_position = arena.get_room_center(0) + Vector3(0, 0, 8.0)
 	player.player_died.connect(_on_player_died)
 	camera = Camera3D.new()
 	camera.name = "Arena_Camera"

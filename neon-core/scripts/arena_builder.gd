@@ -16,6 +16,12 @@ var room_centers: Array[Vector3] = []
 var room_nodes: Array[Node3D] = []
 var room_ambience: Array[OmniLight3D] = []
 var active_room := 0
+var reactor_rigs: Array[Node3D] = []
+
+func _process(delta: float) -> void:
+	for rig in reactor_rigs:
+		if is_instance_valid(rig):
+			rig.rotate_y(delta * float(rig.get_meta("rotation_speed", 0.12)))
 
 func build() -> void:
 	for i in range(9):
@@ -55,11 +61,13 @@ func _build_room(room: Node3D, index: int) -> void:
 	room.add_child(underlay)
 
 	_add_floor_circuits(room, accent, index)
+	_add_reactor(room, accent, index)
 	_add_pylons(room, accent, index)
 	_add_arches(room, accent, index)
+	_add_perimeter_panels(room, accent)
 	_add_sector_details(room, zone, accent, index)
 
-	var ambience := PlasmaFactory.add_glow_light(room, accent, 1.05, 17.0, Vector3(0, 3.0, 0))
+	var ambience := PlasmaFactory.add_glow_light(room, accent, 0.72, 15.0, Vector3(0, 3.0, 0))
 	room_ambience.append(ambience)
 
 func _add_floor_circuits(parent: Node3D, accent: Color, index: int) -> void:
@@ -79,6 +87,134 @@ func _add_floor_circuits(parent: Node3D, accent: Color, index: int) -> void:
 		node.material_override = PlasmaFactory.emissive(accent.lightened(0.28), 2.2)
 		node.position = Vector3(cos(angle) * 14.2, 0.13, sin(angle) * 14.2)
 		parent.add_child(node)
+
+func _add_reactor(parent: Node3D, accent: Color, index: int) -> void:
+	var base := MeshInstance3D.new()
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 4.35
+	base_mesh.bottom_radius = 4.7
+	base_mesh.height = 0.62
+	base_mesh.radial_segments = 12
+	base.mesh = base_mesh
+	base.material_override = PlasmaFactory.standard_metal(Color("#07101e"), 0.94, 0.2)
+	base.position.y = 0.16
+	parent.add_child(base)
+
+	for i in range(3):
+		var deck := MeshInstance3D.new()
+		deck.mesh = PlasmaFactory.torus_mesh(3.55 - float(i) * 0.58, 0.09 if i == 0 else 0.055, 112, 10)
+		deck.material_override = PlasmaFactory.circuit(accent.lightened(0.36), accent.darkened(0.48), 6.2 + float(i) * 0.9, 0.62 + float(i) * 0.16)
+		deck.position.y = 0.51 + float(i) * 0.14
+		parent.add_child(deck)
+
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var support := MeshInstance3D.new()
+		var support_mesh := BoxMesh.new()
+		support_mesh.size = Vector3(0.34, 2.45, 0.42)
+		support.mesh = support_mesh
+		support.material_override = PlasmaFactory.standard_metal(Color("#0c1728"), 0.93, 0.19)
+		support.position = Vector3(cos(angle) * 2.85, 1.38, sin(angle) * 2.85)
+		support.rotation.y = -angle
+		parent.add_child(support)
+
+		var support_rail := MeshInstance3D.new()
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(0.045, 2.1, 0.06)
+		support_rail.mesh = rail_mesh
+		support_rail.material_override = PlasmaFactory.circuit(Color("#f3ffff"), accent, 5.3, 0.8 + float(i % 3) * 0.16)
+		support_rail.position = support.position + Vector3(cos(angle) * 0.19, 0, sin(angle) * 0.19)
+		support_rail.rotation.y = -angle
+		parent.add_child(support_rail)
+
+	var crown := Node3D.new()
+	crown.name = "Suspended_Reactor_Crown"
+	crown.position.y = 3.85
+	crown.set_meta("rotation_speed", -0.18)
+	parent.add_child(crown)
+	reactor_rigs.append(crown)
+
+	var upper_ring := MeshInstance3D.new()
+	upper_ring.mesh = PlasmaFactory.torus_mesh(3.9, 0.105, 128, 12)
+	upper_ring.material_override = PlasmaFactory.circuit(Color("#ffffff"), accent, 7.4, 1.2)
+	crown.add_child(upper_ring)
+
+	var inner_ring := MeshInstance3D.new()
+	inner_ring.mesh = PlasmaFactory.torus_mesh(2.85, 0.075, 112, 10)
+	inner_ring.material_override = PlasmaFactory.circuit(accent.lightened(0.35), accent.darkened(0.4), 5.7, -0.9)
+	inner_ring.rotation.x = deg_to_rad(48.0)
+	crown.add_child(inner_ring)
+
+	var core_rig := Node3D.new()
+	core_rig.name = "Plasma_Heart_Orbit"
+	core_rig.position.y = 1.8
+	crown.add_child(core_rig)
+	var heart := MeshInstance3D.new()
+	heart.mesh = PlasmaFactory.sphere_mesh(0.94, 1.88, 48, 32)
+	heart.material_override = PlasmaFactory.plasma(Color("#020817"), accent, Color("#ffffff"), 7.4, float(index) * 1.71, 1.25)
+	core_rig.add_child(heart)
+
+	var heart_inner := MeshInstance3D.new()
+	heart_inner.mesh = PlasmaFactory.sphere_mesh(0.29, 0.58, 32, 24)
+	heart_inner.material_override = PlasmaFactory.emissive(Color("#f2ffff"), 8.0)
+	core_rig.add_child(heart_inner)
+
+	for i in range(3):
+		var orbit := Node3D.new()
+		orbit.rotation = Vector3(deg_to_rad(32.0 + float(i) * 34.0), 0.0, deg_to_rad(float(i) * 51.0))
+		core_rig.add_child(orbit)
+		var orbit_ring := MeshInstance3D.new()
+		orbit_ring.mesh = PlasmaFactory.torus_mesh(1.38 + float(i) * 0.42, 0.035 + float(i) * 0.009, 96, 8)
+		orbit_ring.material_override = PlasmaFactory.circuit(accent.lightened(0.45), accent.darkened(0.5), 5.2 + float(i) * 0.8, 0.95)
+		orbit.add_child(orbit_ring)
+		var shard := MeshInstance3D.new()
+		var shard_mesh := PrismMesh.new()
+		shard_mesh.size = Vector3(0.22, 0.72, 0.22)
+		shard.mesh = shard_mesh
+		shard.material_override = PlasmaFactory.plasma(Color("#061024"), accent, Color("#ffffff"), 4.2, float(i) * 2.8, 1.4)
+		shard.position.x = 1.38 + float(i) * 0.42
+		orbit.add_child(shard)
+
+	var light := PlasmaFactory.add_glow_light(crown, accent, 4.6, 12.5, Vector3(0, 1.8, 0))
+	light.light_volumetric_fog_energy = 0.65
+
+func _add_perimeter_panels(parent: Node3D, accent: Color) -> void:
+	var metal := PlasmaFactory.standard_metal(Color("#081222"), 0.94, 0.26)
+	for side in range(4):
+		var horizontal := side < 2
+		var edge_sign := -1.0 if side % 2 == 0 else 1.0
+		for segment in [-1.0, 1.0]:
+			var panel := MeshInstance3D.new()
+			var panel_mesh := BoxMesh.new()
+			panel_mesh.size = Vector3(9.8, 4.9, 0.66) if horizontal else Vector3(0.66, 4.9, 9.8)
+			panel.mesh = panel_mesh
+			panel.material_override = metal
+			panel.position = Vector3(segment * 11.0, 2.42, edge_sign * 17.55) if horizontal else Vector3(edge_sign * 17.55, 2.42, segment * 11.0)
+			parent.add_child(panel)
+
+			for strip_index in range(4):
+				var strip := MeshInstance3D.new()
+				var strip_mesh := BoxMesh.new()
+				strip_mesh.size = Vector3(0.055, 4.2, 0.075) if horizontal else Vector3(0.075, 4.2, 0.055)
+				strip.mesh = strip_mesh
+				strip.material_override = PlasmaFactory.circuit(Color("#dffcff"), accent, 4.4, 0.65 + float(strip_index) * 0.12)
+				var local_offset := -3.4 + float(strip_index) * 2.25
+				strip.position = panel.position + (Vector3(local_offset, 0.0, -0.38 * edge_sign) if horizontal else Vector3(-0.38 * edge_sign, 0.0, local_offset))
+				parent.add_child(strip)
+
+		var lintel := MeshInstance3D.new()
+		var lintel_mesh := BoxMesh.new()
+		lintel_mesh.size = Vector3(12.5, 0.34, 0.82) if horizontal else Vector3(0.82, 0.34, 12.5)
+		lintel.mesh = lintel_mesh
+		lintel.material_override = PlasmaFactory.standard_metal(Color("#101e32"), 0.9, 0.22)
+		lintel.position = Vector3(0, 5.05, edge_sign * 17.48) if horizontal else Vector3(edge_sign * 17.48, 5.05, 0)
+		parent.add_child(lintel)
+
+	var overhead := MeshInstance3D.new()
+	overhead.mesh = PlasmaFactory.torus_mesh(16.1, 0.09, 144, 10)
+	overhead.material_override = PlasmaFactory.circuit(Color("#f4ffff"), accent.darkened(0.3), 4.6, 0.35)
+	overhead.position.y = 5.8
+	parent.add_child(overhead)
 
 func _add_pylons(parent: Node3D, accent: Color, index: int) -> void:
 	var metal := PlasmaFactory.standard_metal(Color("#0a1424"), 0.9, 0.23)
