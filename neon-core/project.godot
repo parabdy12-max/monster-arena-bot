@@ -55,5 +55,6 @@ pause={
 [rendering]
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.002, 0.003, 0.009, 1)
 textures/default_filters/use_nearest_mipmap_filter=false
