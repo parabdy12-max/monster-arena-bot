@@ -391,12 +391,14 @@ func _finish_victory() -> void:
 	get_tree().paused = true
 	status_message = "THE CORE IS STABLE"
 	_save_progress()
+	_update_hud()
 
 func _on_player_died() -> void:
 	game_over = true
 	get_tree().paused = true
 	status_message = "CORE COLLAPSED"
 	_save_progress()
+	_update_hud()
 
 func _restart_run() -> void:
 	get_tree().paused = false
