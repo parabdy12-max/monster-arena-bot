@@ -9,7 +9,7 @@ const AUDIO_SCRIPT = preload("res://scripts/audio_director.gd")
 
 const POWER_NAMES := ["AZURE", "CRIMSON", "VIOLET", "AEGIS", "FLUX", "CHRONO"]
 const POWER_COLORS := [Color("#29dfff"), Color("#ff4e55"), Color("#bd6aff"), Color("#82aaff"), Color("#66ffd0"), Color("#ffd56e")]
-const ROOM_WAVES: Array[int] = [2, 2, 2, 2, 2, 1, 1, 1, 1]
+const ROOM_WAVES: Array[int] = [2, 2, 2, 2, 2, 1, 1, 1, 2]
 const ROOM_NAMES := ["NEON CATACOMBS", "NEON CATACOMBS", "NEON CATACOMBS", "REACTOR FOUNDRY", "REACTOR FOUNDRY", "REACTOR FOUNDRY", "VOID OBSERVATORY", "VOID OBSERVATORY", "VOID OBSERVATORY"]
 
 var arena: ArenaBuilder
@@ -58,8 +58,8 @@ func _ready() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.name = "Player_Core"
 	player.initialize(self)
-	player.global_position = arena.get_room_center(0)
 	add_child(player)
+	player.global_position = arena.get_room_center(0)
 	player.player_died.connect(_on_player_died)
 	camera = Camera3D.new()
 	camera.name = "Arena_Camera"
@@ -229,8 +229,8 @@ func _random_spawn_position() -> Vector3:
 func _spawn_enemy(kind: int, boss: bool = false, elite: bool = false, at_position: Vector3 = Vector3.INF) -> EnemyCore:
 	var enemy: EnemyCore = ENEMY_SCRIPT.new()
 	enemy.configure(self, player, kind, boss, elite)
-	enemy.global_position = _random_spawn_position() if at_position == Vector3.INF else at_position
 	add_child(enemy)
+	enemy.global_position = _random_spawn_position() if at_position == Vector3.INF else at_position
 	enemy.defeated.connect(_on_enemy_defeated)
 	enemies.append(enemy)
 	enemies_spawned += 1
@@ -263,8 +263,8 @@ func _spawn_projectile(pos: Vector3, direction: Vector3, color: Color, speed: fl
 	var node := MeshInstance3D.new()
 	node.mesh = PlasmaFactory.sphere_mesh(radius, radius * 2.0, 20, 12)
 	node.material_override = PlasmaFactory.plasma(Color("#030817"), color, Color("#ffffff"), 7.5 if friendly else 5.2, randf() * 7.0, 1.8)
-	node.global_position = pos
 	add_child(node)
+	node.global_position = pos
 	var tail := MeshInstance3D.new()
 	var tail_mesh := CylinderMesh.new()
 	tail_mesh.top_radius = radius * 0.34
@@ -376,8 +376,8 @@ func _spawn_energy_burst(pos: Vector3, color: Color, size: float) -> void:
 	var burst := MeshInstance3D.new()
 	burst.mesh = PlasmaFactory.torus_mesh(0.25, 0.055, 64, 8)
 	burst.material_override = PlasmaFactory.circuit(color.lightened(0.25), color.darkened(0.35), 8.5, 1.8)
-	burst.global_position = pos + Vector3(0, 0.1, 0)
 	add_child(burst)
+	burst.global_position = pos + Vector3(0, 0.1, 0)
 	var tween := create_tween()
 	tween.tween_property(burst, "scale", Vector3.ONE * size, 0.42)
 	tween.parallel().tween_property(burst, "transparency", 1.0, 0.42)
@@ -457,8 +457,8 @@ func _drop_power(pos: Vector3, power_id: int) -> void:
 		ring.rotation.z = deg_to_rad(i * 42)
 		root.add_child(ring)
 	PlasmaFactory.add_glow_light(root, POWER_COLORS[power_id], 2.7, 4.7, Vector3(0, 0, 0))
-	root.global_position = pos + Vector3(0, 1.0, 0)
 	add_child(root)
+	root.global_position = pos + Vector3(0, 1.0, 0)
 	drops.append({"node": root, "power": power_id, "life": 18.0})
 
 func _update_drops(delta: float) -> void:
@@ -568,8 +568,8 @@ func _spawn_shield_visual() -> void:
 	sphere.rings = 20
 	shield.mesh = sphere
 	shield.material_override = PlasmaFactory.plasma(Color("#071636"), Color("#78aaff"), Color("#ffffff"), 3.5, 9.2, 1.7)
-	shield.position = player.global_position + Vector3(0, 1.1, 0)
-	add_child(shield)
+	player.add_child(shield)
+	shield.position = Vector3(0, 1.1, 0)
 	var tween := create_tween()
 	tween.tween_property(shield, "scale", Vector3.ONE * 1.24, 0.55)
 	tween.tween_interval(5.8)
@@ -580,8 +580,8 @@ func _spawn_field_visual(pos: Vector3, color: Color, radius: float, duration: fl
 	var visual := MeshInstance3D.new()
 	visual.mesh = PlasmaFactory.torus_mesh(radius * 0.7, 0.09, 128, 10)
 	visual.material_override = PlasmaFactory.circuit(color.lightened(0.32), color.darkened(0.5), 8.0, 1.6)
-	visual.global_position = pos + Vector3(0, 0.1, 0)
 	add_child(visual)
+	visual.global_position = pos + Vector3(0, 0.1, 0)
 	var tween := create_tween()
 	tween.tween_property(visual, "scale", Vector3.ONE * 1.3, minf(0.35, duration * 0.4))
 	tween.tween_interval(maxf(0.0, duration - 0.7))
