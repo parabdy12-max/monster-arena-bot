@@ -100,15 +100,20 @@ jobs:
           if-no-files-found: error
       - name: Install and launch in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
+          emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
+            adb wait-for-device
+            adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
             adb install -r neon-core/build/NEON_CORE-debug.apk
             adb shell monkey -p com.neoncore.arena 1
-            sleep 10
+            sleep 15
             adb shell dumpsys activity activities | grep -q "com.neoncore.arena"
             if adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal"; then
               echo "Fatal Android runtime error detected."
