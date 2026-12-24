@@ -126,19 +126,20 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
             set -eu
-            adb wait-for-device
-            adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
-            adb install -r neon-core/build/NEON_CORE-debug.apk
-            adb shell pm path com.neoncore.arena
-            adb shell monkey -p com.neoncore.arena 1
-            sleep 12
-            APP_PID="$(adb shell pidof com.neoncore.arena | tr -d '\r' || true)"
-            adb shell dumpsys activity activities > /tmp/neon-activity.txt
-            adb logcat -d -v threadtime > /tmp/neon-logcat.txt
+            timeout 120 adb wait-for-device
+            timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+            timeout 90 adb install -r neon-core/build/NEON_CORE-debug.apk
+            timeout 30 adb shell pm path com.neoncore.arena
+            timeout 45 adb shell monkey -p com.neoncore.arena 1 2>&1 | tee /tmp/neon-monkey.txt
+            sleep 10
+            APP_PID="$(timeout 25 adb shell pidof com.neoncore.arena 2>/dev/null | tr -d '\r' || true)"
+            timeout 45 adb shell dumpsys activity activities > /tmp/neon-activity.txt
+            timeout 45 adb logcat -d -v threadtime > /tmp/neon-logcat.txt
             echo "NEON_CORE_PID=${APP_PID:-<not-running>}"
             grep -E "mResumedActivity|topResumedActivity|ResumedActivity" /tmp/neon-activity.txt | tail -10 || true
             if grep -E "FATAL EXCEPTION|Fatal signal" /tmp/neon-logcat.txt; then
               echo "Fatal Android runtime error detected."
+              grep -Ei "Godot|AndroidRuntime|ActivityTaskManager|com\.neoncore\.arena|SIGABRT|SIGSEGV|OutOfMemory" /tmp/neon-logcat.txt | tail -160 || true
               exit 1
             fi
             if [ -z "$APP_PID" ]; then
@@ -146,5 +147,16 @@ jobs:
               grep -Ei "Godot|AndroidRuntime|ActivityTaskManager|com\.neoncore\.arena|SIGABRT|SIGSEGV|OutOfMemory" /tmp/neon-logcat.txt | tail -160 || true
               exit 1
             fi
-            adb shell screencap -p /sdcard/neon-core-smoke.png
-            adb pull /sdcard/neon-core-smoke.png neon-core/build/NEON-CORE-emulator-smoke.png
+            timeout 30 adb shell screencap -p /sdcard/neon-core-smoke.png
+            timeout 30 adb pull /sdcard/neon-core-smoke.png neon-core/build/NEON-CORE-emulator-smoke.png
+      - name: Upload Android emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEON-CORE-emulator-diagnostics
+          path: |
+            /tmp/neon-monkey.txt
+            /tmp/neon-activity.txt
+            /tmp/neon-logcat.txt
+            neon-core/build/NEON-CORE-emulator-smoke.png
+          if-no-files-found: warn
