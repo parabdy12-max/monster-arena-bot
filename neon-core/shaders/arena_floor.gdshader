@@ -21,8 +21,9 @@ void vertex() {
 void fragment() {
 	vec2 p = v_world_pos.xz * grid_scale;
 	vec2 line = abs(fract(p) - 0.5);
-	float grid = 1.0 - smoothstep(0.475, 0.497, max(line.x, line.y));
-	float major = 1.0 - smoothstep(0.46, 0.49, max(abs(fract(p * 0.25) - 0.5).x, abs(fract(p * 0.25) - 0.5).y));
+	float grid = smoothstep(0.475, 0.497, max(line.x, line.y));
+	vec2 major_line = abs(fract(p * 0.25) - 0.5);
+	float major = smoothstep(0.46, 0.49, max(major_line.x, major_line.y));
 	float cell = hash21(floor(p));
 	float scuff = smoothstep(0.78, 0.96, cell) * wear;
 	vec3 albedo = base_color.rgb + grid_color.rgb * grid * 0.34 + vec3(scuff * 0.08);
